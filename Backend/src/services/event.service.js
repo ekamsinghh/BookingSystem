@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Event = require("../models/event.model");
+const Booking = require("../models/booking.model");
 
 const createError = (message, statusCode) => {
   const error = new Error(message);
@@ -153,7 +154,7 @@ const addSeats = async (id, seats) => {
       },
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     }
   );
@@ -165,8 +166,10 @@ const addSeats = async (id, seats) => {
   return event;
 };
 
+
 const deleteEvent = async (id) => {
   validateId(id);
+
   const event = await Event.findOne({
     _id: id,
     isArchived: false,
@@ -176,11 +179,28 @@ const deleteEvent = async (id) => {
     throw createError("Event not found", 404);
   }
 
-  event.isArchived = true;
-  await event.save();
+  const hasBookingHistory = await Booking.exists({ event: id });
 
-  return event;
+  if (hasBookingHistory) {
+    event.isArchived = true;
+    await event.save();
+
+    return {
+      event,
+      action: "archived",
+      message: "Event archived because booking history exists",
+    };
+  }
+
+  await Event.deleteOne({ _id: id });
+
+  return {
+    event,
+    action: "deleted",
+    message: "Event permanently deleted",
+  };
 };
+
 
 module.exports = {
   createEvent,

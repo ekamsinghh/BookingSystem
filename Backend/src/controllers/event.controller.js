@@ -83,11 +83,15 @@ const addSeats = async (req, res) => {
 };
 
 const deleteEvent = async (req, res) => {
-  await eventService.deleteEvent(req.params.id);
+  const result = await eventService.deleteEvent(req.params.id);
 
   res.status(200).json({
     success: true,
-    message: "Event archived successfully",
+    message: result.message,
+    data: {
+      event: result.event,
+      action: result.action,
+    },
   });
 };
 

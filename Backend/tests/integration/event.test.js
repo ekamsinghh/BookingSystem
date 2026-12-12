@@ -11,7 +11,7 @@ import request from "supertest";
 import mongoose from "mongoose";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-
+import Booking from "../../src/models/booking.model.js";
 import app from "../../src/app.js";
 import User from "../../src/models/user.model.js";
 import Event from "../../src/models/event.model.js";
@@ -58,6 +58,7 @@ describe("Event API", () => {
   });
 
   beforeEach(async () => {
+    await Booking.deleteMany({})
     await User.deleteMany({
       email: { $in: ["event-user@example.com", "event-admin@example.com"] },
     });
@@ -97,6 +98,7 @@ describe("Event API", () => {
   });
 
   afterAll(async () => {
+    await Booking.deleteMany({})
     await User.deleteMany({
       email: { $in: ["event-user@example.com", "event-admin@example.com"] },
     });
@@ -276,15 +278,38 @@ describe("Event API", () => {
     });
   });
 
+  
   describe("DELETE /api/events/:id", () => {
-    it("should archive an event", async () => {
+    it("should permanently delete an event without booking history", async () => {
       const response = await request(app)
         .delete(`/api/events/${event._id}`)
         .set("Authorization", `Bearer ${adminToken}`);
 
       expect(response.status).toBe(200);
+      expect(response.body.data.action).toBe("deleted");
+
+      const deletedEvent = await Event.findById(event._id);
+      expect(deletedEvent).toBeNull();
+    });
+
+    it("should archive an event when booking history exists", async () => {
+      await Booking.create({
+        user: user._id,
+        event: event._id,
+        ticketCount: 2,
+        totalPrice: 1000,
+        status: "confirmed",
+      });
+
+      const response = await request(app)
+        .delete(`/api/events/${event._id}`)
+        .set("Authorization", `Bearer ${adminToken}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.action).toBe("archived");
 
       const archivedEvent = await Event.findById(event._id);
+      expect(archivedEvent).not.toBeNull();
       expect(archivedEvent.isArchived).toBe(true);
     });
 
@@ -292,8 +317,10 @@ describe("Event API", () => {
       await Event.findByIdAndUpdate(event._id, { isArchived: true });
 
       const response = await request(app).get("/api/events");
+
       expect(response.status).toBe(200);
       expect(response.body.data.events).toHaveLength(0);
     });
   });
+
 });
