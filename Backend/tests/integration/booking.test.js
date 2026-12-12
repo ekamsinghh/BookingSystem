@@ -220,6 +220,48 @@ describe("Booking API", () => {
 
       expect(response.status).toBe(404);
     });
+
+it("should prevent overselling when bookings happen simultaneously", async () => {
+  const payload = eventPayload();
+  payload.eventCode = "CONCURRENT-BOOKING-2027";
+  payload.totalSeats = 1;
+
+  const event = await Event.create({
+    ...payload,
+    availableSeats: 1,
+  });
+
+  const results = await Promise.all([
+    request(app)
+      .post("/api/bookings")
+      .set("Authorization", `Bearer ${userToken}`)
+      .send({
+        eventId: event._id.toString(),
+        ticketCount: 1,
+      }),
+
+    request(app)
+      .post("/api/bookings")
+      .set("Authorization", `Bearer ${anotherUserToken}`)
+      .send({
+        eventId: event._id.toString(),
+        ticketCount: 1,
+      }),
+  ]);
+
+  const successfulBookings = results.filter(
+    (response) => response.status === 201
+  );
+
+  expect(successfulBookings).toHaveLength(1);
+
+  const updatedEvent = await Event.findById(event._id);
+  expect(updatedEvent.availableSeats).toBe(0);
+
+  const bookings = await Booking.find({ event: event._id });
+  expect(bookings).toHaveLength(1);
+});
+
   });
 
   describe("GET /api/bookings/my", () => {

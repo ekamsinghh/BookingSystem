@@ -166,41 +166,52 @@ const addSeats = async (id, seats) => {
   return event;
 };
 
-
 const deleteEvent = async (id) => {
   validateId(id);
 
-  const event = await Event.findOne({
-    _id: id,
-    isArchived: false,
-  });
+  const session = await mongoose.startSession();
+  let result;
 
-  if (!event) {
-    throw createError("Event not found", 404);
+  try {
+    await session.withTransaction(async () => {
+      const event = await Event.findOne({
+        _id: id,
+        isArchived: false,
+      }).session(session);
+
+      if (!event) {
+        throw createError("Event not found", 404);
+      }
+
+      const hasBookingHistory = await Booking.exists({
+        event: id,
+      }).session(session);
+
+      if (hasBookingHistory) {
+        event.isArchived = true;
+        await event.save({ session });
+
+        result = {
+          event,
+          action: "archived",
+          message: "Event archived because booking history exists",
+        };
+      } else {
+        await Event.deleteOne({ _id: id }, { session });
+
+        result = {
+          event,
+          action: "deleted",
+          message: "Event permanently deleted",
+        };
+      }
+    });
+
+    return result;
+  } finally {
+    await session.endSession();
   }
-
-  const hasBookingHistory = await Booking.exists({ event: id });
-
-  if (hasBookingHistory) {
-    event.isArchived = true;
-    await event.save();
-
-    return {
-      event,
-      action: "archived",
-      message: "Event archived because booking history exists",
-    };
-  }
-
-  await Event.deleteOne({ _id: id });
-
-  return {
-    event,
-    action: "deleted",
-    message: "Event permanently deleted",
-  };
 };
-
 
 module.exports = {
   createEvent,
