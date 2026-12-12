@@ -1,5 +1,13 @@
-const { registerSchema } = require("../validators/auth.validator");
-const { registerUser } = require("../services/auth.service");
+
+const {
+  registerSchema,
+  loginSchema,
+} = require("../validators/auth.validator");
+
+const {
+  registerUser,
+  loginUser,
+} = require("../services/auth.service");
 
 const register = async (req, res, next) => {
   try {
@@ -28,4 +36,34 @@ const register = async (req, res, next) => {
   }
 };
 
-module.exports = { register };
+const login = async (req, res, next) => {
+  try {
+    const validation = loginSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Validation failed",
+        errors: validation.error.issues.map((issue) => ({
+          field: issue.path.join("."),
+          message: issue.message,
+        })),
+      });
+    }
+
+    const result = await loginUser(validation.data);
+
+    return res.status(200).json({
+      success: true,
+      message: "Login successful",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = {
+  register,
+  login,
+};

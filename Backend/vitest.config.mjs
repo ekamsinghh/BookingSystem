@@ -1,3 +1,4 @@
+
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -9,5 +10,7 @@ export default defineConfig({
     setupFiles: ["./tests/setup.js"],
     testTimeout: 15000,
     hookTimeout: 15000,
+    fileParallelism: false,
+    maxWorkers: 1,
   },
 });
