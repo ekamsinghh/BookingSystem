@@ -989,7 +989,17 @@ Possible future enhancements include:
 
 ## License
 
-This project was developed as an event ticket-booking application. Add a specific open-source license only if the project is intended to be distributed under that license.
+This project was developed as an event ticket-booking application.
+
+---
+## Live Links
+
+Frontend : https://booking-system-umber-iota.vercel.app/
+Backend : https://bookingsystem-production-7bb9359b.up.railway.app/api
+
+---
+
+For Backend Health Check: https://bookingsystem-production-7bb9359b.up.railway.app/api/health
 
 ---
 
