@@ -14,7 +14,7 @@ import EventsPage from "./pages/EventsPage";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
-
+import EventDetailsPage from "./pages/EventDetailsPage";
 function App() {
   return (
     <BrowserRouter>
@@ -42,7 +42,7 @@ function App() {
             <Route path="/events" element={<EventsPage />} />
             <Route
               path="/events/:eventId"
-              element={<PlaceholderPage />}
+              element={<EventDetailsPage />}
             />
 
             {/* Routes requiring authentication */}
