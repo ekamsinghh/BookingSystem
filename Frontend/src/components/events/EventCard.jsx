@@ -12,9 +12,9 @@ const categoryImages = {
   default: "photo-1492684223066-81342ee5ff30",
 };
 
-function getImage(category) {
+export function getEventImage(category) {
   const imageId = categoryImages[category] || categoryImages.default;
-  return `https://images.unsplash.com/${imageId}?auto=format&fit=crop&w=900&q=85`;
+  return `https://images.unsplash.com/${imageId}?auto=format&fit=crop&w=1200&q=90`;
 }
 
 function formatEventDate(date) {
@@ -45,7 +45,7 @@ export default function EventCard({ event }) {
       <Link to={`/events/${event._id}`} className="block">
         <div className="relative aspect-[1.35/1] overflow-hidden bg-pulse-line">
           <img
-            src={getImage(event.category)}
+            src={getEventImage(event.category)}
             alt={event.title}
             className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
             loading="lazy"
