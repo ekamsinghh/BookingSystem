@@ -1,23 +1,70 @@
 
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+} from "react-router-dom";
+
+import { AuthProvider } from "./context/AuthContext";
+import ProtectedRoute from "./components/auth/ProtectedRoute";
+import { Toaster } from "react-hot-toast";
 import AppLayout from "./components/layout/AppLayout";
-import PlaceholderPage from "./pages/PlaceholderPage";
 import EventsPage from "./pages/EventsPage";
+import PlaceholderPage from "./pages/PlaceholderPage";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route element={<AppLayout />}>
-          <Route path="/" element={<Navigate to="/events" replace />} />
-          <Route path="/events" element={<EventsPage />} />
-          <Route path="/events/:eventId" element={<PlaceholderPage />} />
-          <Route path="/dashboard" element={<PlaceholderPage />} />
-          <Route path="/admin" element={<PlaceholderPage />} />
-          <Route path="/login" element={<PlaceholderPage />} />
-          <Route path="/register" element={<PlaceholderPage />} />
+      <AuthProvider>
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            duration: 3500,
+            style: {
+              background: "#171717",
+              color: "#F5F3F0",
+              borderRadius: "12px",
+              fontSize: "13px",
+            },
+          }}
+        />
+        <Routes>
+          {/* Authentication pages */}
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+
+          {/* Public application pages */}
+          <Route element={<AppLayout />}>
+            <Route path="/" element={<Navigate to="/events" replace />} />
+            <Route path="/events" element={<EventsPage />} />
+            <Route
+              path="/events/:eventId"
+              element={<PlaceholderPage />}
+            />
+
+            {/* Routes requiring authentication */}
+            <Route element={<ProtectedRoute />}>
+              <Route
+                path="/dashboard"
+                element={<PlaceholderPage />}
+              />
+            </Route>
+
+            {/* Admin-only routes */}
+            <Route element={<ProtectedRoute allowedRoles={["admin", "ADMIN"]} />}>
+              <Route
+                path="/admin"
+                element={<PlaceholderPage />}
+              />
+            </Route>
+          </Route>
+
           <Route path="*" element={<Navigate to="/events" replace />} />
-        </Route>
-      </Routes>
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   );
 }
