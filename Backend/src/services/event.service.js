@@ -12,6 +12,22 @@ const validateId = (id) => {
     throw createError("Invalid event ID", 400);
   }
 };
+
+const escapeRegex = (value) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const getDateFilterValue = (value, isEndOfDay = false) => {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const time = isEndOfDay
+      ? "23:59:59.999"
+      : "00:00:00.000";
+
+    return new Date(`${value}T${time}Z`);
+  }
+
+  return new Date(value);
+};
+
 const createEvent = async (data) => {
   const normalizedCode = data.eventCode.toUpperCase().trim();
 
@@ -38,10 +54,15 @@ const createEvent = async (data) => {
   }
 };
 
+
 const getEvents = async (filters) => {
   const {
     search,
     category,
+    startDate,
+    endDate,
+    minPrice,
+    maxPrice,
     page,
     limit,
     sort,
@@ -57,12 +78,34 @@ const getEvents = async (filters) => {
   }
 
   if (search) {
+    const safeSearch = escapeRegex(search);
+
     query.$or = [
-      { title: { $regex: search, $options: "i" } },
-      { description: { $regex: search, $options: "i" } },
-      { venue: { $regex: search, $options: "i" } },
-      { location: { $regex: search, $options: "i" } },
+      { title: { $regex: safeSearch, $options: "i" } },
+      { description: { $regex: safeSearch, $options: "i" } },
+      { venue: { $regex: safeSearch, $options: "i" } },
+      { location: { $regex: safeSearch, $options: "i" } },
     ];
+  }
+
+  if (startDate) {
+    query.startsAt.$gte = getDateFilterValue(startDate);
+  }
+
+  if (endDate) {
+    query.startsAt.$lte = getDateFilterValue(endDate, true);
+  }
+
+  if (minPrice !== undefined || maxPrice !== undefined) {
+    query.price = {};
+
+    if (minPrice !== undefined) {
+      query.price.$gte = minPrice;
+    }
+
+    if (maxPrice !== undefined) {
+      query.price.$lte = maxPrice;
+    }
   }
 
   const sortOptions = {
@@ -79,6 +122,7 @@ const getEvents = async (filters) => {
       .sort(sortOptions[sort])
       .skip(skip)
       .limit(limit),
+
     Event.countDocuments(query),
   ]);
 
@@ -107,8 +151,10 @@ const getEventById = async (id) => {
   return event;
 };
 
+
 const updateEvent = async (id, updates) => {
-    validateId(id);
+  validateId(id);
+
   const event = await Event.findOne({
     _id: id,
     isArchived: false,
@@ -118,23 +164,60 @@ const updateEvent = async (id, updates) => {
     throw createError("Event not found", 404);
   }
 
-  const startsAt = updates.startsAt || event.startsAt;
-  const endsAt = updates.endsAt || event.endsAt;
+  const normalizedUpdates = { ...updates };
+
+  if (normalizedUpdates.eventCode) {
+    normalizedUpdates.eventCode = normalizedUpdates.eventCode
+      .toUpperCase()
+      .trim();
+
+    const existingEvent = await Event.findOne({
+      eventCode: normalizedUpdates.eventCode,
+      _id: { $ne: id },
+    });
+
+    if (existingEvent) {
+      throw createError(
+        "An event with this code already exists",
+        409
+      );
+    }
+  }
+
+  const startsAt = normalizedUpdates.startsAt || event.startsAt;
+  const endsAt = normalizedUpdates.endsAt || event.endsAt;
 
   if (endsAt <= startsAt) {
-    throw createError("Event end time must be after start time", 400);
+    throw createError(
+      "Event end time must be after start time",
+      400
+    );
   }
 
   if (
-    (updates.startsAt || updates.endsAt) &&
+    (normalizedUpdates.startsAt || normalizedUpdates.endsAt) &&
     startsAt <= new Date()
   ) {
-    throw createError("Event must remain in the future", 400);
+    throw createError(
+      "Event must remain in the future",
+      400
+    );
   }
 
-  Object.assign(event, updates);
+  Object.assign(event, normalizedUpdates);
 
-  await event.save();
+  try {
+    await event.save();
+  } catch (error) {
+    if (error.code === 11000) {
+      throw createError(
+        "An event with this code already exists",
+        409
+      );
+    }
+
+    throw error;
+  }
 
   return event;
 };
