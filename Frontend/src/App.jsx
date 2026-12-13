@@ -5,7 +5,7 @@ import {
   Route,
   Routes,
 } from "react-router-dom";
-
+import DashboardPage from "./pages/DashboardPage";
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import { Toaster } from "react-hot-toast";
@@ -49,7 +49,7 @@ function App() {
             <Route element={<ProtectedRoute />}>
               <Route
                 path="/dashboard"
-                element={<PlaceholderPage />}
+                element={<DashboardPage />}
               />
             </Route>
 
