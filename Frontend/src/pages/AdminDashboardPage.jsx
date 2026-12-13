@@ -19,7 +19,7 @@ import {
 import toast from "react-hot-toast";
 import api from "../lib/axios";
 import { formatCurrency, formatDate } from "../lib/utils";
-import { getEventImage } from "../components/events/EventCard";
+import { getEventImage } from "../lib/eventImages";
 import Button from "../components/ui/Button";
 
 const PAGE_SIZE = 10;
@@ -192,11 +192,7 @@ function Field({ label, name, value, onChange, type = "text", required = true, p
 }
 
 function EventForm({ initialValues, editing, onSubmit, submitting, onCancel }) {
-  const [form, setForm] = useState(initialValues || emptyForm);
-
-  useEffect(() => {
-    setForm(initialValues || emptyForm);
-  }, [initialValues]);
+  const [form, setForm] = useState(() => initialValues || emptyForm);
 
   const updateField = (event) => {
     const { name, value } = event.target;
@@ -490,7 +486,7 @@ export default function AdminDashboardPage() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [loadEvents]);
+  }, [loadEvents,search]);
 
   const stats = useMemo(() => {
     const totalEvents = pagination.total || overviewEvents.length;
@@ -1063,6 +1059,7 @@ export default function AdminDashboardPage() {
           wide
         >
           <EventForm
+            key="create-event"
             initialValues={emptyForm}
             editing={false}
             onSubmit={handleCreateOrUpdate}
@@ -1080,6 +1077,7 @@ export default function AdminDashboardPage() {
           wide
         >
           <EventForm
+            key={selectedEvent._id}
             initialValues={formInitialValues}
             editing
             onSubmit={handleCreateOrUpdate}

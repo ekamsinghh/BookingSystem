@@ -1,4 +1,3 @@
-
 import {
   BrowserRouter,
   Navigate,
@@ -11,7 +10,6 @@ import ProtectedRoute from "./components/auth/ProtectedRoute";
 import { Toaster } from "react-hot-toast";
 import AppLayout from "./components/layout/AppLayout";
 import EventsPage from "./pages/EventsPage";
-import PlaceholderPage from "./pages/PlaceholderPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import EventDetailsPage from "./pages/EventDetailsPage";

@@ -16,7 +16,7 @@ import {
 import toast from "react-hot-toast";
 
 import api from "../lib/axios";
-import { getEventImage } from "../components/events/EventCard";
+import { getEventImage } from "../lib/eventImages";
 
 const formatCurrency = (amount) =>
   new Intl.NumberFormat("en-IN", {
@@ -31,12 +31,6 @@ const formatDate = (value) =>
     day: "numeric",
     month: "short",
     year: "numeric",
-  });
-
-const formatTime = (value) =>
-  new Date(value).toLocaleTimeString("en-IN", {
-    hour: "numeric",
-    minute: "2-digit",
   });
 
 const isUpcoming = (booking) =>
@@ -241,28 +235,58 @@ export default function DashboardPage() {
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [cancelling, setCancelling] = useState(false);
 
-  const fetchBookings = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError("");
+  const fetchBookings = useCallback(async ({ showLoader = true } = {}) => {
+  try {
+    if (showLoader) setLoading(true);
+    setError("");
 
-      const response = await api.get("/bookings/my");
-      const result = response.data?.data || response.data;
+    const response = await api.get("/bookings/my");
+    const result = response.data?.data || response.data;
 
-      setBookings(result?.bookings || []);
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "We couldn't load your bookings. Please try again."
-      );
-    } finally {
-      setLoading(false);
-    }
+    setBookings(result?.bookings || []);
+  } catch (err) {
+    setError(
+      err.response?.data?.message ||
+        "We couldn't load your bookings. Please try again."
+    );
+  } finally {
+    setLoading(false);
+  }
   }, []);
 
   useEffect(() => {
-    fetchBookings();
-  }, [fetchBookings]);
+    const controller = new AbortController();
+
+    const loadBookings = async () => {
+      try {
+        setError("");
+
+        const response = await api.get("/bookings/my", {
+          signal: controller.signal,
+        });
+
+        const result = response.data?.data || response.data;
+        setBookings(result?.bookings || []);
+      } catch (err) {
+        if (err.name === "CanceledError" || err.name === "AbortError") {
+          return;
+        }
+
+        setError(
+          err.response?.data?.message ||
+            "We couldn't load your bookings. Please try again."
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadBookings();
+
+    return () => controller.abort();
+  }, []);
 
   const stats = useMemo(() => {
     const upcoming = bookings.filter(isUpcoming);

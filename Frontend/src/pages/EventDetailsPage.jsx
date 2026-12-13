@@ -17,8 +17,8 @@ import {
 import toast from "react-hot-toast";
 
 import api from "../lib/axios";
-import { useAuth } from "../context/AuthContext";
-import { getEventImage } from "../components/events/EventCard";
+import { useAuth } from "../context/useAuth";
+import { getEventImage } from "../lib/eventImages";
 
 const formatDate = (date) =>
   new Intl.DateTimeFormat("en-IN", {

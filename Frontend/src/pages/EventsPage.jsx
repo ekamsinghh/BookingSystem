@@ -15,7 +15,8 @@ import {
 } from "lucide-react";
 
 import api from "../lib/axios";
-import EventCard, { getEventImage } from "../components/events/EventCard";
+import { getEventImage } from "../lib/eventImages";
+import EventCard from "../components/events/EventCard";
 import Loader from "../components/ui/Loader";
 
 const categories = [

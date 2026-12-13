@@ -1,14 +1,11 @@
 
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useState,
 } from "react";
+import AuthContext from "./auth-context";
 import api from "../lib/axios";
-
-const AuthContext = createContext(null);
 
 function getPayload(response) {
   return response?.data?.data ?? response?.data ?? {};
@@ -36,37 +33,52 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
-  const restoreSession = useCallback(async () => {
+  const restoreSession = useCallback(async (signal) => {
     const token = localStorage.getItem("pulse_token");
 
     if (!token) {
+      setUser(null);
       setLoading(false);
       return;
     }
 
     try {
-      const response = await api.get("/auth/me");
+      const response = await api.get("/auth/me", { signal });
       const payload = getPayload(response);
       const currentUser = getUser(payload) || payload;
 
       setUser(currentUser);
-    } catch (error) {
+    } catch {
+      if (signal?.aborted) return;
+
       localStorage.removeItem("pulse_token");
       setUser(null);
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    restoreSession();
+    const controller = new AbortController();
+
+    Promise.resolve().then(() => {
+      if (!controller.signal.aborted) {
+        restoreSession(controller.signal);
+      }
+    });
+
+    return () => {
+      controller.abort();
+    };
   }, [restoreSession]);
 
   const login = async (credentials) => {
     const response = await api.post("/auth/login", credentials);
     const payload = getPayload(response);
 
-    let token = getToken(payload);
+    const token = getToken(payload);
     let authenticatedUser = getUser(payload);
 
     if (!token) {
@@ -94,12 +106,11 @@ export function AuthProvider({ children }) {
     const response = await api.post("/auth/register", details);
     const payload = getPayload(response);
 
-    let token = getToken(payload);
+    const token = getToken(payload);
     let registeredUser = getUser(payload);
 
-    // Some registration APIs create the account without logging the user in.
     if (!token) {
-      return await login({
+      return login({
         email: details.email,
         password: details.password,
       });
@@ -137,14 +148,4 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error("useAuth must be used inside AuthProvider");
-  }
-
-  return context;
 }
