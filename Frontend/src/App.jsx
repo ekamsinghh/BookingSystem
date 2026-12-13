@@ -15,6 +15,8 @@ import PlaceholderPage from "./pages/PlaceholderPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import EventDetailsPage from "./pages/EventDetailsPage";
+import AdminDashboardPage from "./pages/AdminDashboardPage";
+
 function App() {
   return (
     <BrowserRouter>
@@ -55,10 +57,7 @@ function App() {
 
             {/* Admin-only routes */}
             <Route element={<ProtectedRoute allowedRoles={["admin", "ADMIN"]} />}>
-              <Route
-                path="/admin"
-                element={<PlaceholderPage />}
-              />
+              <Route path="/admin" element={<AdminDashboardPage />} />
             </Route>
           </Route>
 
